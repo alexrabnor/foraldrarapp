@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Jarls Uppdrag 🎮</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1929;
+    --card: #221f35;
+    --accent: #f7b731;
+    --green: #26de81;
+    --blue: #45aaf2;
+    --pink: #fd79a8;
+    --purple: #a29bfe;
+    --text: #fffffe;
+    --muted: #8b88a0;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 60%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(2px 2px at 10% 70%, rgba(255,255,255,0.15) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== LOGIN ===== */
+  #login-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 30px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .login-logo {
+    font-size: 72px;
+    margin-bottom: 16px;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .login-title {
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .login-title span { color: var(--accent); }
+
+  .login-subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .login-card {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 380px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .login-tabs {
+    display: flex;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 24px;
+  }
+  .login-tab {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .login-tab.active {
+    background: linear-gradient(135deg, #2d1b69, #11998e);
+    color: white;
+  }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .form-input {
+    width: 100%;
+    background: var(--surface);
+    border: 2px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--purple); }
+  .form-input::placeholder { color: var(--muted); }
+
+  .login-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #2d1b69, #11998e);
+    border: none;
+    border-radius: 14px;
+    color: white;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+  .login-btn:active { transform: scale(0.97); }
+  .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+  }
+
+  .google-btn {
+    width: 100%;
+    padding: 13px;
+    background: white;
+    border: none;
+    border-radius: 14px;
+    color: #1a1929;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.2s;
+  }
+  .google-btn:active { transform: scale(0.97); }
+
+  .error-msg {
+    background: rgba(253,121,168,0.15);
+    border: 1px solid var(--pink);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--pink);
+    margin-top: 12px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ===== MAIN APP ===== */
+  #app-screen { display: none; }
+
+  .app {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 0 0 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    background: linear-gradient(135deg, #2d1b69 0%, #11998e 100%);
+    padding: 20px 20px 30px;
+    border-radius: 0 0 30px 30px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 150px; height: 150px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .greeting {
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .greeting span { color: var(--accent); }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  .avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 4px 20px rgba(247,183,49,0.4);
+    cursor: pointer;
+  }
+
+  .logout-btn {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    border-radius: 10px;
+    padding: 6px 10px;
+    color: rgba(255,255,255,0.7);
+    font-size: 11px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .stats {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .stat {
+    background: rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 14px;
+    backdrop-filter: blur(10px);
+    flex: 1;
+    justify-content: center;
+  }
+  .stat-value { color: var(--accent); font-size: 16px; }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    padding: 0 16px;
+    margin-bottom: 16px;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    border-radius: 14px;
+    border: none;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--card);
+    color: var(--muted);
+  }
+  .tab.active {
+    background: linear-gradient(135deg, #2d1b69, #11998e);
+    color: white;
+  }
+
+  .section { padding: 0 16px; margin-bottom: 24px; }
+  .section-title {
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-size: 13px;
+  }
+
+  .task-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .task-card:active { transform: scale(0.97); }
+  .task-card.done {
+    border-color: var(--green);
+    background: rgba(38, 222, 129, 0.08);
+  }
+
+  .task-check {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 3px solid var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.3s;
+    font-size: 18px;
+  }
+  .task-card.done .task-check {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .task-info { flex: 1; }
+  .task-name { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+  .task-card.done .task-name { text-decoration: line-through; color: var(--muted); }
+  .task-reward { font-size: 12px; color: var(--muted); }
+
+  .reward-badge {
+    background: rgba(247,183,49,0.15);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .reward-badge.money { background: rgba(38,222,129,0.15); color: var(--green); }
+
+  .gametime-card {
+    background: linear-gradient(135deg, #2d1b69, #6c5ce7);
+    border-radius: 20px;
+    padding: 20px;
+    margin: 0 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 8px 32px rgba(108,92,231,0.3);
+  }
+  .money-card {
+    background: linear-gradient(135deg, #134e5e, #71b280);
+    border-radius: 20px;
+    padding: 20px;
+    margin: 0 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .gt-left .label { font-size: 12px; color: rgba(255,255,255,0.6); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .gt-left .big-time { font-family: 'Baloo 2', sans-serif; font-size: 42px; font-weight: 800; line-height: 1; color: var(--accent); }
+  .gt-left .sub { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+  .controller-icon { font-size: 48px; }
+
+  .add-section {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    background: var(--surface);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 12px 16px 24px;
+    z-index: 100;
+  }
+
+  .add-btn-trigger {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), #e17055);
+    border: none;
+    border-radius: 14px;
+    color: #1a1929;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+
+  .add-panel { display: none; flex-direction: column; gap: 10px; }
+  .add-panel.open { display: flex; }
+  .panel-title { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 16px; margin-bottom: 4px; }
+
+  .input-row { display: flex; gap: 8px; }
+  .add-input {
+    flex: 1;
+    background: var(--card);
+    border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+  }
+  .add-input:focus { border-color: var(--purple); }
+  .add-input::placeholder { color: var(--muted); }
+
+  .reward-type-btns { display: flex; gap: 6px; }
+  .rtbtn {
+    flex: 1; padding: 8px 6px;
+    border-radius: 10px;
+    border: 2px solid rgba(255,255,255,0.08);
+    background: var(--card);
+    color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700; font-size: 12px;
+    cursor: pointer;
+  }
+  .rtbtn.sel-time { border-color: var(--accent); color: var(--accent); background: rgba(247,183,49,0.1); }
+  .rtbtn.sel-money { border-color: var(--green); color: var(--green); background: rgba(38,222,129,0.1); }
+
+  .submit-btn {
+    width: 100%; padding: 12px;
+    background: linear-gradient(135deg, var(--purple), #6c5ce7);
+    border: none; border-radius: 12px;
+    color: white;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900; font-size: 14px;
+    cursor: pointer;
+  }
+  .cancel-btn {
+    width: 100%; padding: 10px;
+    background: transparent; border: none;
+    color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700; font-size: 13px;
+    cursor: pointer;
+  }
+
+  .empty { text-align: center; padding: 30px 20px; color: var(--muted); font-size: 14px; }
+  .empty .emoji { font-size: 40px; display: block; margin-bottom: 8px; }
+
+  .toast {
+    position: fixed;
+    top: 20px; left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--green);
+    color: #0f0e17;
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-weight: 800;
+    font-size: 14px;
+    z-index: 999;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .loading {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    font-size: 40px;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  select.add-input { appearance: none; }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading-screen" class="loading">⚡</div>
+
+<!-- Login -->
+<div id="login-screen" style="display:none">
+  <div class="login-logo">🦸</div>
+  <div class="login-title">Jarls <span>Uppdrag</span></div>
+  <div class="login-subtitle">Logga in för att se dina uppdrag</div>
+
+  <div class="login-card">
+    <div class="login-tabs">
+      <button class="login-tab active" onclick="switchLoginTab('login')">Logga in</button>
+      <button class="login-tab" onclick="switchLoginTab('register')">Registrera</button>
+    </div>
+
+    <div id="login-form">
+      <div class="form-group">
+        <label class="form-label">E-post</label>
+        <input class="form-input" id="login-email" type="email" placeholder="din@email.se" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Lösenord</label>
+        <input class="form-input" id="login-password" type="password" placeholder="••••••••" />
+      </div>
+      <button class="login-btn" onclick="loginWithEmail()" id="login-btn">Logga in 🚀</button>
+    </div>
+
+    <div id="register-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Namn</label>
+        <input class="form-input" id="reg-name" type="text" placeholder="Alexander" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">E-post</label>
+        <input class="form-input" id="reg-email" type="email" placeholder="din@email.se" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Lösenord</label>
+        <input class="form-input" id="reg-password" type="password" placeholder="Minst 6 tecken" />
+      </div>
+      <button class="login-btn" onclick="registerWithEmail()" id="reg-btn">Skapa konto ✨</button>
+    </div>
+
+    <div class="divider">eller</div>
+    <button class="google-btn" onclick="loginWithGoogle()">
+      <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"/></svg>
+      Fortsätt med Google
+    </button>
+
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app-screen" style="display:none">
+  <div class="app">
+    <header>
+      <div class="header-top">
+        <div class="greeting">Hej, <span id="user-name">Jarl</span>! 👋<br>Dags för uppdrag!</div>
+        <div class="header-right">
+          <button class="logout-btn" onclick="logout()">Logga ut</button>
+          <div class="avatar">🦸</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span>🎮</span>
+          <span>Speltid:</span>
+          <span class="stat-value" id="header-gametime">0 min</span>
+        </div>
+        <div class="stat">
+          <span>💰</span>
+          <span>Pengar:</span>
+          <span class="stat-value" id="header-money">0 kr</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('tasks', this)">📋 Uppgifter</button>
+      <button class="tab" onclick="switchTab('rewards', this)">🏆 Belöningar</button>
+      <button class="tab" onclick="switchTab('money', this)">💰 Pengar</button>
+    </div>
+
+    <!-- Tasks -->
+    <div class="view active" id="view-tasks">
+      <div class="section">
+        <div class="section-title">⚡ Dagliga uppdrag</div>
+        <div id="task-list-daily"><div class="empty"><span class="emoji">⏳</span>Laddar...</div></div>
+      </div>
+      <div class="section">
+        <div class="section-title">📚 Extra uppdrag</div>
+        <div id="task-list-extra"><div class="empty"><span class="emoji">⏳</span>Laddar...</div></div>
+      </div>
+    </div>
+
+    <!-- Rewards -->
+    <div class="view" id="view-rewards">
+      <div class="gametime-card">
+        <div class="gt-left">
+          <div class="label">Intjänad speltid</div>
+          <div class="big-time" id="total-gametime">0 min</div>
+          <div class="sub">Fortsätt jobba bra! 🔥</div>
+        </div>
+        <div class="controller-icon">🎮</div>
+      </div>
+      <div class="section">
+        <div class="section-title">✅ Avklarade uppgifter</div>
+        <div id="completed-list"></div>
+      </div>
+    </div>
+
+    <!-- Money -->
+    <div class="view" id="view-money">
+      <div class="money-card">
+        <div class="gt-left">
+          <div class="label">Intjänade pengar</div>
+          <div class="big-time" id="total-money">0 kr</div>
+          <div class="sub">Bra jobbat! 💪</div>
+        </div>
+        <div class="controller-icon">🏦</div>
+      </div>
+      <div class="section">
+        <div class="section-title">💰 Penninguppdrag</div>
+        <div id="task-list-money"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add task -->
+  <div class="add-section">
+    <div class="add-panel" id="add-panel">
+      <div class="panel-title">➕ Lägg till uppgift</div>
+      <input class="add-input" id="new-task-name" placeholder="Uppgiftens namn..." />
+      <div class="reward-type-btns">
+        <button class="rtbtn sel-time" id="rt-time" onclick="selectRewardType('time')">🎮 Speltid</button>
+        <button class="rtbtn" id="rt-money" onclick="selectRewardType('money')">💰 Pengar</button>
+        <button class="rtbtn" id="rt-none" onclick="selectRewardType('none')">❌ Ingen</button>
+      </div>
+      <div class="input-row">
+        <input class="add-input" id="new-task-amount" placeholder="t.ex. 10 (min / kr)" />
+        <select class="add-input" id="new-task-category" style="flex:0.8">
+          <option value="daily">Daglig</option>
+          <option value="extra">Extra</option>
+          <option value="money">Pengar</option>
+        </select>
+      </div>
+      <button class="submit-btn" onclick="addTask()">Lägg till uppgift 🚀</button>
+      <button class="cancel-btn" onclick="toggleAdd()">Avbryt</button>
+    </div>
+    <button class="add-btn-trigger" id="add-trigger" onclick="toggleAdd()">
+      <span style="font-size:20px">+</span> Lägg till ny uppgift
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== SUPABASE CONFIG =====
+  const SUPABASE_URL = 'https://supabase.alexcloud.se';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzcyMjMzMjAwLCJleHAiOjE5Mjk5OTk2MDB9.U9kqtl9yolH4tZ7uzU6CcVypQMyXdqIpkTyMb0ESMc8';
+  
+  const { createClient } = supabase;
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let currentUser = null;
+  let currentChild = null;
+  let tasks = [];
+  let completions = [];
+  let selectedRewardType = 'time';
+  let addOpen = false;
+
+  // ===== INIT =====
+  async function init() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      currentUser = session.user;
+      await loadApp();
+    } else {
+      showScreen('login');
+    }
+
+    sb.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        currentUser = session.user;
+        await loadApp();
+      } else if (event === 'SIGNED_OUT') {
+        showScreen('login');
+      }
+    });
+  }
+
+  function showScreen(screen) {
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = screen === 'login' ? 'flex' : 'none';
+    document.getElementById('app-screen').style.display = screen === 'app' ? 'block' : 'none';
+  }
+
+  // ===== AUTH =====
+  async function loginWithEmail() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!email || !password) { showError('Fyll i e-post och lösenord'); return; }
+    
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true; btn.textContent = 'Loggar in...';
+    
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { showError(error.message); btn.disabled = false; btn.textContent = 'Logga in 🚀'; }
+  }
+
+  async function registerWithEmail() {
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (!name || !email || !password) { showError('Fyll i alla fält'); return; }
+    if (password.length < 6) { showError('Lösenordet måste vara minst 6 tecken'); return; }
+
+    const btn = document.getElementById('reg-btn');
+    btn.disabled = true; btn.textContent = 'Skapar konto...';
+
+    const { error } = await sb.auth.signUp({
+      email, password,
+      options: { data: { full_name: name } }
+    });
+    if (error) { showError(error.message); btn.disabled = false; btn.textContent = 'Skapa konto ✨'; }
+    else { showError('✅ Kolla din e-post för att bekräfta kontot!'); }
+  }
+
+  async function loginWithGoogle() {
+    await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.href }
+    });
+  }
+
+  async function logout() {
+    await sb.auth.signOut();
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg;
+    el.classList.add('show');
+  }
+
+  function switchLoginTab(tab) {
+    document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+    document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
+    document.getElementById('error-msg').classList.remove('show');
+  }
+
+  // ===== LOAD APP =====
+  async function loadApp() {
+    showScreen('app');
+    
+    // Sätt namn
+    const name = currentUser.user_metadata?.full_name || currentUser.email?.split('@')[0] || 'Jarl';
+    document.getElementById('user-name').textContent = name;
+
+    // Hämta eller skapa barn (child) för denna användare
+    await loadOrCreateChild();
+    await loadTasks();
+    await loadCompletions();
+    renderAll();
+  }
+
+  async function loadOrCreateChild() {
+    const { data } = await sb.from('children').select('*').eq('parent_id', currentUser.id).single();
+    if (data) {
+      currentChild = data;
+    } else {
+      // Skapa ett barn automatiskt
+      const name = currentUser.user_metadata?.full_name?.split(' ')[0] || 'Jarl';
+      const { data: newChild } = await sb.from('children').insert({
+        parent_id: currentUser.id,
+        name: name,
+        avatar: '🦸'
+      }).select().single();
+      currentChild = newChild;
+
+      // Lägg till standarduppgifter
+      if (newChild) await addDefaultTasks(newChild.id);
+    }
+  }
+
+  async function addDefaultTasks(childId) {
+    const defaults = [
+      { name: 'Gör läxorna', category: 'daily', reward_type: 'time', reward_amount: 15, reward_unit: 'min' },
+      { name: 'Städa rummet', category: 'daily', reward_type: 'time', reward_amount: 10, reward_unit: 'min' },
+      { name: 'Borsta tänderna', category: 'daily', reward_type: 'none', reward_amount: 0, reward_unit: '' },
+      { name: 'Läs en bok (30 min)', category: 'extra', reward_type: 'time', reward_amount: 20, reward_unit: 'min' },
+      { name: 'Träna / vara aktiv', category: 'extra', reward_type: 'time', reward_amount: 15, reward_unit: 'min' },
+      { name: 'Laga mat med hjälp', category: 'money', reward_type: 'money', reward_amount: 10, reward_unit: 'kr' },
+      { name: 'Tvätta bilen', category: 'money', reward_type: 'money', reward_amount: 20, reward_unit: 'kr' },
+    ];
+    await sb.from('tasks').insert(defaults.map(t => ({ ...t, child_id: childId })));
+  }
+
+  async function loadTasks() {
+    if (!currentChild) return;
+    const { data } = await sb.from('tasks').select('*').eq('child_id', currentChild.id).order('created_at');
+    tasks = data || [];
+  }
+
+  async function loadCompletions() {
+    if (!currentChild) return;
+    const today = new Date().toISOString().split('T')[0];
+    const { data } = await sb.from('completions').select('*').eq('child_id', currentChild.id).eq('date', today);
+    completions = data || [];
+  }
+
+  function isCompleted(taskId) {
+    return completions.some(c => c.task_id === taskId);
+  }
+
+  // ===== TASKS =====
+  async function toggleTask(taskId) {
+    const done = isCompleted(taskId);
+    const task = tasks.find(t => t.id === taskId);
+
+    if (done) {
+      // Ta bort completion
+      await sb.from('completions').delete().eq('task_id', taskId).eq('child_id', currentChild.id);
+      completions = completions.filter(c => c.task_id !== taskId);
+    } else {
+      // Lägg till completion
+      const today = new Date().toISOString().split('T')[0];
+      const { data } = await sb.from('completions').insert({
+        task_id: taskId,
+        child_id: currentChild.id,
+        date: today
+      }).select().single();
+      if (data) completions.push(data);
+
+      // Toast
+      let msg = '🌟 Bra jobbat!';
+      if (task?.reward_type === 'time') msg = `🎮 +${task.reward_amount} ${task.reward_unit} speltid!`;
+      if (task?.reward_type === 'money') msg = `💰 +${task.reward_amount} ${task.reward_unit} intjänat!`;
+      showToast(msg);
+    }
+    renderAll();
+  }
+
+  async function addTask() {
+    const name = document.getElementById('new-task-name').value.trim();
+    const amount = parseInt(document.getElementById('new-task-amount').value) || 0;
+    const category = document.getElementById('new-task-category').value;
+    if (!name) { showToast('❌ Skriv in ett namn!'); return; }
+
+    const unit = selectedRewardType === 'time' ? 'min' : selectedRewardType === 'money' ? 'kr' : '';
+    const { data } = await sb.from('tasks').insert({
+      child_id: currentChild.id,
+      name,
+      category,
+      reward_type: selectedRewardType,
+      reward_amount: amount,
+      reward_unit: unit
+    }).select().single();
+
+    if (data) {
+      tasks.push(data);
+      renderAll();
+      document.getElementById('new-task-name').value = '';
+      document.getElementById('new-task-amount').value = '';
+      toggleAdd();
+      showToast('✅ Uppgift tillagd!');
+    }
+  }
+
+  async function removeTask(taskId) {
+    await sb.from('tasks').delete().eq('id', taskId);
+    tasks = tasks.filter(t => t.id !== taskId);
+    completions = completions.filter(c => c.task_id !== taskId);
+    renderAll();
+  }
+
+  // ===== RENDER =====
+  function getTotalGametime() {
+    return completions.reduce((sum, c) => {
+      const task = tasks.find(t => t.id === c.task_id);
+      if (task?.reward_type === 'time') return sum + (task.reward_amount || 0);
+      return sum;
+    }, 0);
+  }
+
+  function getTotalMoney() {
+    return completions.reduce((sum, c) => {
+      const task = tasks.find(t => t.id === c.task_id);
+      if (task?.reward_type === 'money') return sum + (task.reward_amount || 0);
+      return sum;
+    }, 0);
+  }
+
+  function renderTask(t) {
+    const done = isCompleted(t.id);
+    const card = document.createElement('div');
+    card.className = 'task-card' + (done ? ' done' : '');
+
+    let badge = '';
+    if (t.reward_type === 'time' && t.reward_amount) badge = `<span class="reward-badge">🎮 +${t.reward_amount} ${t.reward_unit}</span>`;
+    else if (t.reward_type === 'money' && t.reward_amount) badge = `<span class="reward-badge money">💰 +${t.reward_amount} ${t.reward_unit}</span>`;
+
+    card.innerHTML = `
+      <div class="task-check">${done ? '✓' : ''}</div>
+      <div class="task-info">
+        <div class="task-name">${t.name}</div>
+        <div class="task-reward">${badge || (done ? '<span style="color:#26de81">Klart! 🌟</span>' : 'Ingen belöning')}</div>
+      </div>
+      ${!done ? `<button onclick="event.stopPropagation();removeTask('${t.id}')" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:20px;padding:4px">×</button>` : ''}
+    `;
+    card.addEventListener('click', () => toggleTask(t.id));
+    return card;
+  }
+
+  function renderAll() {
+    const gt = getTotalGametime();
+    const m = getTotalMoney();
+    document.getElementById('header-gametime').textContent = gt + ' min';
+    document.getElementById('header-money').textContent = m + ' kr';
+    document.getElementById('total-gametime').textContent = gt + ' min';
+    document.getElementById('total-money').textContent = m + ' kr';
+
+    const daily = document.getElementById('task-list-daily');
+    const extra = document.getElementById('task-list-extra');
+    const moneyList = document.getElementById('task-list-money');
+    const completed = document.getElementById('completed-list');
+
+    daily.innerHTML = extra.innerHTML = moneyList.innerHTML = completed.innerHTML = '';
+
+    const pendingDaily = tasks.filter(t => t.category === 'daily' && !isCompleted(t.id));
+    const pendingExtra = tasks.filter(t => t.category === 'extra' && !isCompleted(t.id));
+    const pendingMoney = tasks.filter(t => t.category === 'money' && !isCompleted(t.id));
+    const doneTasks = tasks.filter(t => isCompleted(t.id));
+
+    pendingDaily.forEach(t => daily.appendChild(renderTask(t)));
+    pendingExtra.forEach(t => extra.appendChild(renderTask(t)));
+    pendingMoney.forEach(t => moneyList.appendChild(renderTask(t)));
+    doneTasks.filter(t => t.category === 'money').forEach(t => moneyList.appendChild(renderTask(t)));
+    doneTasks.forEach(t => completed.appendChild(renderTask(t)));
+
+    if (pendingDaily.length === 0) daily.innerHTML = '<div class="empty"><span class="emoji">🎉</span>Alla dagliga klara!</div>';
+    if (pendingExtra.length === 0) extra.innerHTML = '<div class="empty"><span class="emoji">⭐</span>Inga extra uppgifter</div>';
+    if (doneTasks.length === 0) completed.innerHTML = '<div class="empty"><span class="emoji">💪</span>Gör uppgifter för att se dem här!</div>';
+  }
+
+  // ===== UI =====
+  function switchTab(tab, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + tab).classList.add('active');
+  }
+
+  function toggleAdd() {
+    addOpen = !addOpen;
+    document.getElementById('add-panel').classList.toggle('open', addOpen);
+    document.getElementById('add-trigger').style.display = addOpen ? 'none' : 'flex';
+  }
+
+  function selectRewardType(type) {
+    selectedRewardType = type;
+    document.getElementById('rt-time').className = 'rtbtn' + (type === 'time' ? ' sel-time' : '');
+    document.getElementById('rt-money').className = 'rtbtn' + (type === 'money' ? ' sel-money' : '');
+    document.getElementById('rt-none').className = 'rtbtn' + (type === 'none' ? ' sel-time' : '');
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  init();
+</script>
+</body>
+</html>

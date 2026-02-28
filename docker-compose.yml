@@ -1,0 +1,10 @@
+version: '3.8'
+services:
+  jarlapp:
+    image: nginx:alpine
+    container_name: jarlapp
+    restart: unless-stopped
+    volumes:
+      - ./jarl-app.html:/usr/share/nginx/html/index.html:ro
+    ports:
+      - "3002:80"
